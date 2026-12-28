@@ -62,6 +62,11 @@ class DOADataset:
     def array(self) -> SensorArray:
         return SensorArray.ula(self.n_sensors, self.d_over_lambda)
 
+    def source_covariance(self, condition: int) -> NDArray[np.float64]:
+        """True source covariance Rs: unit powers, every pair correlated by rho."""
+        rho, m = self.rho[condition], self.n_sources
+        return (1 - rho) * np.eye(m) + rho * np.ones((m, m))
+
     def covariance(self, trial: int, condition: int) -> NDArray[np.complex128]:
         return sample_covariance(self.snapshots[:, :, trial, condition])
 

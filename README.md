@@ -1,7 +1,7 @@
 # doa-bench
 
-Direction-of-arrival (DOA) estimators for sensor arrays, benchmarked against each other and,
-from the next sprint on, against the Cramér–Rao bound.
+Direction-of-arrival (DOA) estimators for sensor arrays, benchmarked against each other and
+against the Cramér–Rao bound.
 
 The starting point is a two-estimator study: **MUSIC** (subspace method, cheap) against
 **deterministic maximum likelihood** (grid search, O(G^M)) on a 4-element half-wavelength
@@ -9,16 +9,20 @@ uniform linear array with two sources. In benign conditions the two are equally 
 As the sources become correlated, as a direct path and its multipath reflection are, MUSIC
 collapses while ML barely moves:
 
-| source correlation ρ | RMSE MUSIC | RMSE ML | MUSIC success | ML success |
-|---:|---:|---:|---:|---:|
-| 0.00 | 0.197° | 0.198° | 100.0% | 100.0% |
-| 0.50 | 0.237° | 0.227° | 100.0% | 100.0% |
-| 0.90 | 0.494° | 0.319° | 100.0% | 100.0% |
-| 0.95 | 0.885° | 0.363° | 100.0% | 100.0% |
-| 0.99 | **6.197°** | **0.389°** | **97.5%** | 100.0% |
+| source correlation ρ | RMSE MUSIC | RMSE ML | √CRB | MUSIC success | ML success |
+|---:|---:|---:|---:|---:|---:|
+| 0.00 | 0.197° | 0.198° | 0.199° | 100.0% | 100.0% |
+| 0.50 | 0.237° | 0.227° | 0.222° | 100.0% | 100.0% |
+| 0.90 | 0.494° | 0.319° | 0.326° | 100.0% | 100.0% |
+| 0.95 | 0.885° | 0.363° | 0.359° | 100.0% | 100.0% |
+| 0.99 | **6.197°** | **0.389°** | 0.384° | **97.5%** | 100.0% |
 
 200 Monte Carlo trials per row; N = 4, L = 100 snapshots, SNR = 10 dB, true DOAs
-[-20.3°, 19.7°].
+[-20.3°, 19.7°]. √CRB is the stochastic (Gaussian-source) bound, pooled over both sources.
+
+ML sits on the bound at every ρ, so its growing error is the problem getting harder, not the
+estimator failing. MUSIC's is the estimator: 1.5× the bound at ρ = 0.9 and 16× at ρ = 0.99.
+An RMSE slightly below the bound is Monte Carlo scatter (3.5–5% for ML over 200 trials).
 
 The mechanism: the source covariance has eigenvalues 1 ± ρ, so as ρ → 1 the signal
 subspace collapses toward rank 1, and MUSIC's signal/noise eigenvalue split disappears. In
@@ -27,10 +31,14 @@ R̂ into subspaces, so it is barely affected.
 
 ## Status
 
-**Sprint 0: foundation.** This package is a Python port of an original MATLAB
-implementation, and it reproduces that implementation digit for digit: every number above,
-plus the eigenvalue tables, single-trial estimates, search-evaluation counts and
-pseudospectrum peak heights. The MATLAB outputs are the expected values in
+**Sprint 1: bounds, in progress.** The deterministic and stochastic Cramér–Rao bounds are in
+[`src/doabench/bounds.py`](src/doabench/bounds.py), tested against a numerical Fisher
+information matrix over all unknowns. The analytic MUSIC variance is next.
+
+**Sprint 0: foundation, done.** This package is a Python port of an original MATLAB
+implementation, and it reproduces that implementation digit for digit: every
+estimator result above, plus the eigenvalue tables, single-trial estimates,
+search-evaluation counts and pseudospectrum peak heights. The MATLAB outputs are the expected values in
 [`tests/test_reproduction.py`](tests/test_reproduction.py), and CI checks them on
 Python 3.11–3.13. A first estimate from real multichannel recordings is in
 [`spikes/`](spikes/).
@@ -62,6 +70,7 @@ ml_grid(r, ds.array(), 2, uniform_grid(-90, 90, 1))  # -> [-19.8, 19.6]
 |---|---|
 | `src/doabench/arrays.py` | sensor geometry from coordinates; steering vectors |
 | `src/doabench/estimators/` | MUSIC; deterministic ML (explicit loop and vectorised) |
+| `src/doabench/bounds.py` | deterministic and stochastic Cramér–Rao bounds |
 | `src/doabench/io.py` | dataset loader, safe against MATLAB's integer compaction |
 | `src/doabench/metrics.py` | RMSE, resolution success rate |
 | `data/reference/` | the two MATLAB-generated datasets, pinned by `SHA256SUMS` |
@@ -81,8 +90,8 @@ ml_grid(r, ds.array(), 2, uniform_grid(-90, 90, 1))  # -> [-19.8, 19.6]
 
 | sprint | theme |
 |---|---|
-| S0 | foundation: Python port, reproduction tests, CI ← *current* |
-| S1 | Cramér–Rao bound and the analytic MUSIC variance |
+| S0 | foundation: Python port, reproduction tests, CI |
+| S1 | Cramér–Rao bound and the analytic MUSIC variance ← *current* |
 | S2 | Bartlett, MVDR, Root-MUSIC, ESPRIT; model-order selection |
 | S3 | coherent-source repair: forward–backward averaging, spatial smoothing, stochastic ML |
 | S4 | wideband processing and simulated reverberation |
