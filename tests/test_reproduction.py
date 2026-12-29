@@ -10,7 +10,8 @@ from math import comb
 import numpy as np
 import pytest
 
-from doabench.bounds import crb_stochastic, rmse_bound
+from doabench.asymptotics import music_covariance
+from doabench.bounds import crb_stochastic, pooled_rmse
 from doabench.estimators import ml_grid, ml_loop, music
 from doabench.metrics import failure_count, rmse, success_rate
 
@@ -80,11 +81,23 @@ def test_ml_attains_the_stochastic_crb_and_music_departs_from_it(correlated_swee
     ds = correlated
     for c, rho in enumerate(ds.rho):
         args = (ds.theta_true, ds.source_covariance(c), ds.sigma2, ds.n_snapshots)
-        bound = rmse_bound(crb_stochastic(ds.array(), *args))
+        bound = pooled_rmse(crb_stochastic(ds.array(), *args))
         est_music, est_ml = correlated_sweep[round(float(rho), 2)]
         assert rmse(est_ml, ds.theta_true) == pytest.approx(bound, rel=0.10)
         if rho >= 0.9:
             assert rmse(est_music, ds.theta_true) > 1.4 * bound
+
+
+def test_music_variance_predicts_rmse_until_the_threshold(correlated_sweep, correlated):
+    ds = correlated
+    for c, rho in enumerate(ds.rho):
+        args = (ds.theta_true, ds.source_covariance(c), ds.sigma2, ds.n_snapshots)
+        theory = pooled_rmse(music_covariance(ds.array(), *args))
+        est = correlated_sweep[round(float(rho), 2)][0]
+        if rho <= 0.95:  # Monte Carlo standard error is 4-6%
+            assert rmse(est, ds.theta_true) == pytest.approx(theory, rel=0.15)
+        else:  # threshold region: a few unresolved trials dominate the RMSE
+            assert rmse(est, ds.theta_true) > 2 * theory
 
 
 def test_uncorrelated_baseline(uncorrelated, music_grid, ml_grid_1deg):

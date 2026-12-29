@@ -24,6 +24,21 @@ ML sits on the bound at every ρ, so its growing error is the problem getting ha
 estimator failing. MUSIC's is the estimator: 1.5× the bound at ρ = 0.9 and 16× at ρ = 0.99.
 An RMSE slightly below the bound is Monte Carlo scatter (3.5–5% for ML over 200 trials).
 
+Large-sample theory (Stoica & Nehorai, 1989) predicts most of MUSIC's loss:
+
+| source correlation ρ | √CRB | MUSIC, theory | MUSIC, measured |
+|---:|---:|---:|---:|
+| 0.00 | 0.199° | 0.199° | 0.197° |
+| 0.50 | 0.222° | 0.233° | 0.237° |
+| 0.90 | 0.326° | 0.517° | 0.494° |
+| 0.95 | 0.359° | 0.809° | 0.885° |
+| 0.99 | 0.384° | 2.904° | **6.197°** |
+
+At ρ = 0.99 the theory breaks down, because it describes the width of a peak and not peaks
+that merge or vanish. Five of the 200 trials fail to resolve the sources. One returns no
+estimate, and the other four carry 78% of the squared error; the 195 resolved trials alone
+have an RMSE of 2.959°, close to the prediction.
+
 The mechanism: the source covariance has eigenvalues 1 ± ρ, so as ρ → 1 the signal
 subspace collapses toward rank 1, and MUSIC's signal/noise eigenvalue split disappears. In
 the data, the sample gap λ₂/λ₃ falls from 17.35× to 1.11× across the sweep. ML never splits
@@ -31,9 +46,11 @@ R̂ into subspaces, so it is barely affected.
 
 ## Status
 
-**Sprint 1: bounds, in progress.** The deterministic and stochastic Cramér–Rao bounds are in
+**Sprint 1: bounds and asymptotic theory.** The deterministic and stochastic Cramér–Rao bounds are in
 [`src/doabench/bounds.py`](src/doabench/bounds.py), tested against a numerical Fisher
-information matrix over all unknowns. The analytic MUSIC variance is next.
+information matrix over all unknowns. The analytic MUSIC variance is in
+[`src/doabench/asymptotics.py`](src/doabench/asymptotics.py), tested by differentiating the
+estimator numerically.
 
 **Sprint 0: foundation, done.** This package is a Python port of an original MATLAB
 implementation, and it reproduces that implementation digit for digit: every
@@ -71,6 +88,7 @@ ml_grid(r, ds.array(), 2, uniform_grid(-90, 90, 1))  # -> [-19.8, 19.6]
 | `src/doabench/arrays.py` | sensor geometry from coordinates; steering vectors |
 | `src/doabench/estimators/` | MUSIC; deterministic ML (explicit loop and vectorised) |
 | `src/doabench/bounds.py` | deterministic and stochastic Cramér–Rao bounds |
+| `src/doabench/asymptotics.py` | large-sample error covariance of MUSIC |
 | `src/doabench/io.py` | dataset loader, safe against MATLAB's integer compaction |
 | `src/doabench/metrics.py` | RMSE, resolution success rate |
 | `data/reference/` | the two MATLAB-generated datasets, pinned by `SHA256SUMS` |

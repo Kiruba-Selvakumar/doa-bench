@@ -2,7 +2,7 @@ import numpy as np
 import pytest
 
 from doabench.arrays import SensorArray
-from doabench.bounds import crb_deterministic, crb_stochastic, rmse_bound
+from doabench.bounds import crb_deterministic, crb_stochastic, pooled_rmse
 
 RNG = np.random.default_rng(0)
 PLANAR = SensorArray(np.column_stack([RNG.uniform(-1, 1, (6, 2)), np.zeros(6)]))
@@ -68,9 +68,9 @@ def test_single_source_ula_closed_form(theta):
     k = np.pi * np.cos(np.deg2rad(theta))  # 2π(d/λ)cos θ at d = λ/2
     det = 6 / (n_snap * snr * n * (n**2 - 1) * k**2)
     args = (SensorArray.ula(n), theta, 1.0, 1 / snr, n_snap)
-    assert np.deg2rad(rmse_bound(crb_deterministic(*args))) ** 2 == pytest.approx(det)
+    assert np.deg2rad(pooled_rmse(crb_deterministic(*args))) ** 2 == pytest.approx(det)
     sto = det * (1 + 1 / (n * snr))
-    assert np.deg2rad(rmse_bound(crb_stochastic(*args))) ** 2 == pytest.approx(sto)
+    assert np.deg2rad(pooled_rmse(crb_stochastic(*args))) ** 2 == pytest.approx(sto)
 
 
 def test_stochastic_is_never_below_deterministic():
