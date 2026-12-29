@@ -12,7 +12,7 @@ import pytest
 
 from doabench.asymptotics import music_covariance
 from doabench.bounds import crb_stochastic, pooled_rmse
-from doabench.estimators import esprit, ml_grid, ml_loop, music, root_music
+from doabench.estimators import bartlett, esprit, ml_grid, ml_loop, music, mvdr, root_music
 from doabench.metrics import failure_count, rmse, success_rate
 
 # rho: (RMSE MUSIC, RMSE ML, success MUSIC %, success ML %, MUSIC no-peak trials)
@@ -123,6 +123,21 @@ def test_esprit_on_the_reference_data(correlated):
         est = np.array([esprit(r, ds.array(), ds.n_sources) for r in rs])
         assert failure_count(est) == 0
         assert f"{rmse(est, ds.theta_true):.3f}" == expected[round(float(rho), 2)]
+
+
+def test_beamformers_on_the_reference_data(correlated, music_grid):
+    # Not MATLAB values: a regression record of the comparison in the README.
+    ds = correlated
+    expected = {
+        bartlett: ["0.583", "1.073", "1.299", "1.320", "1.340"],
+        mvdr: ["0.199", "0.241", "0.490", "0.684", "1.292"],
+    }
+    for estimator, values in expected.items():
+        for c, value in enumerate(values):
+            rs = [ds.covariance(t, c) for t in range(ds.n_trials)]
+            est = np.array([estimator(r, ds.array(), 2, music_grid).theta for r in rs])
+            assert f"{rmse(est, ds.theta_true):.3f}" == value
+            assert success_rate(est, ds.theta_true) == 1.0
 
 
 def test_uncorrelated_baseline(uncorrelated, music_grid, ml_grid_1deg):

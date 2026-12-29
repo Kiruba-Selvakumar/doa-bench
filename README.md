@@ -58,6 +58,23 @@ noise subspace.
 The gap is 3% over 5,000 fresh trials at both ρ = 0 and ρ = 0.9. At ρ = 0.99 ESPRIT collapses
 as MUSIC does, since it relies on the same split between signal and noise subspaces.
 
+**Bartlett and MVDR** scan a power spectrum without separating signal from noise subspaces:
+
+| source correlation ρ | Bartlett | MVDR | MUSIC | ML |
+|---:|---:|---:|---:|---:|
+| 0.00 | 0.583° | 0.199° | 0.197° | 0.198° |
+| 0.50 | 1.073° | 0.241° | 0.237° | 0.227° |
+| 0.90 | 1.299° | 0.490° | 0.494° | 0.319° |
+| 0.95 | 1.320° | 0.684° | 0.885° | 0.363° |
+| 0.99 | 1.340° | 1.292° | 6.197° | 0.389° |
+
+Both resolve the sources in every trial, and at ρ = 0.99 both beat MUSIC. Their error there is
+mostly bias, which more snapshots do not remove: on the exact covariance Bartlett is still
+off by 1.3° and MVDR by 1.0°. Being biased, they are not subject to the √CRB above. They also need
+wider separation. With uncorrelated sources at 10 dB, centred on broadside, the exact
+covariance shows two peaks only from about 25° apart for Bartlett and 13.5° for MVDR; the
+sources here are 40° apart.
+
 The mechanism: the source covariance has eigenvalues 1 ± ρ, so as ρ → 1 the signal
 subspace collapses toward rank 1, and MUSIC's signal/noise eigenvalue split disappears. In
 the data, the sample gap λ₂/λ₃ falls from 17.35× to 1.11× across the sweep. ML never splits
@@ -65,9 +82,8 @@ R̂ into subspaces, so it is barely affected.
 
 ## Status
 
-**Sprint 2: more estimators, in progress.** Root-MUSIC and ESPRIT are in
-[`src/doabench/estimators/`](src/doabench/estimators/). Bartlett, MVDR and model-order
-selection are next.
+**Sprint 2: more estimators, in progress.** Root-MUSIC, ESPRIT, Bartlett and MVDR
+are in [`src/doabench/estimators/`](src/doabench/estimators/). Model-order selection is next.
 
 **Sprint 1: bounds and asymptotic theory, done.** The deterministic and stochastic Cramér–Rao bounds are in
 [`src/doabench/bounds.py`](src/doabench/bounds.py), tested against a numerical Fisher
@@ -109,7 +125,7 @@ ml_grid(r, ds.array(), 2, uniform_grid(-90, 90, 1))  # -> [-19.8, 19.6]
 | path | contents |
 |---|---|
 | `src/doabench/arrays.py` | sensor geometry from coordinates; steering vectors |
-| `src/doabench/estimators/` | MUSIC; Root-MUSIC; ESPRIT; deterministic ML (explicit loop and vectorised) |
+| `src/doabench/estimators/` | MUSIC; Root-MUSIC; ESPRIT; Bartlett; MVDR; deterministic ML (explicit loop and vectorised) |
 | `src/doabench/bounds.py` | deterministic and stochastic Cramér–Rao bounds |
 | `src/doabench/asymptotics.py` | large-sample error covariance of MUSIC |
 | `src/doabench/io.py` | dataset loader, safe against MATLAB's integer compaction |
