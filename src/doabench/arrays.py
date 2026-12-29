@@ -43,3 +43,9 @@ class SensorArray:
         theta = np.deg2rad(np.atleast_1d(np.asarray(theta_deg, dtype=np.float64)))
         u = np.stack([np.sin(theta), np.cos(theta), np.zeros_like(theta)])  # (3, G)
         return np.exp(2j * np.pi * (self.positions @ u))
+
+    def steering_derivative(self, theta_deg: ArrayLike) -> NDArray[np.complex128]:
+        """∂a/∂θ per *radian* at broadside angles in degrees, shape (N, G)."""
+        theta = np.deg2rad(np.atleast_1d(np.asarray(theta_deg, dtype=np.float64)))
+        du = np.stack([np.cos(theta), -np.sin(theta), np.zeros_like(theta)])  # (3, G)
+        return 2j * np.pi * (self.positions @ du) * self.steering(theta_deg)

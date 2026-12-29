@@ -10,6 +10,8 @@ from math import comb
 import numpy as np
 import pytest
 
+from doabench.asymptotics import music_covariance
+from doabench.bounds import crb_stochastic, pooled_rmse
 from doabench.estimators import ml_grid, ml_loop, music
 from doabench.metrics import failure_count, rmse, success_rate
 
@@ -71,6 +73,31 @@ def test_headline_ratios(correlated_sweep, correlated):
     assert f"{r[0.99][0] / r[0.00][0]:.1f}" == "31.4"  # MUSIC degradation
     assert f"{r[0.99][1] / r[0.00][1]:.1f}" == "2.0"  # ML degradation
     assert f"{r[0.99][0] / r[0.99][1]:.1f}" == "15.9"  # MUSIC / ML at rho = 0.99
+
+
+def test_ml_attains_the_stochastic_crb_and_music_departs_from_it(correlated_sweep, correlated):
+    # Not a MATLAB value; it lives here to reuse the sweep. The Monte Carlo standard error of
+    # the ML RMSE is 3.5-5% over 200 trials, so 10% is about two to three standard errors.
+    ds = correlated
+    for c, rho in enumerate(ds.rho):
+        args = (ds.theta_true, ds.source_covariance(c), ds.sigma2, ds.n_snapshots)
+        bound = pooled_rmse(crb_stochastic(ds.array(), *args))
+        est_music, est_ml = correlated_sweep[round(float(rho), 2)]
+        assert rmse(est_ml, ds.theta_true) == pytest.approx(bound, rel=0.10)
+        if rho >= 0.9:
+            assert rmse(est_music, ds.theta_true) > 1.4 * bound
+
+
+def test_music_variance_predicts_rmse_until_the_threshold(correlated_sweep, correlated):
+    ds = correlated
+    for c, rho in enumerate(ds.rho):
+        args = (ds.theta_true, ds.source_covariance(c), ds.sigma2, ds.n_snapshots)
+        theory = pooled_rmse(music_covariance(ds.array(), *args))
+        est = correlated_sweep[round(float(rho), 2)][0]
+        if rho <= 0.95:  # Monte Carlo standard error is 4-6%
+            assert rmse(est, ds.theta_true) == pytest.approx(theory, rel=0.15)
+        else:  # threshold region: a few unresolved trials dominate the RMSE
+            assert rmse(est, ds.theta_true) > 2 * theory
 
 
 def test_uncorrelated_baseline(uncorrelated, music_grid, ml_grid_1deg):
