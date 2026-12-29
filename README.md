@@ -39,6 +39,12 @@ that merge or vanish. Five of the 200 trials fail to resolve the sources. One re
 estimate, and the other four carry 78% of the squared error; the 195 resolved trials alone
 have an RMSE of 2.959°, close to the prediction.
 
+**Root-MUSIC** replaces the grid scan with polynomial rooting. Up to ρ = 0.95 its RMSE is
+within 1% of grid MUSIC's. At ρ = 0.99 it answers in every trial, with an RMSE of 3.994° and
+99.0% success on the reference data. That is not a cure for coherence: over 5,000 fresh
+trials at ρ = 0.99 the success rates are 98.8% and 98.7%, because both methods use the same
+noise subspace.
+
 The mechanism: the source covariance has eigenvalues 1 ± ρ, so as ρ → 1 the signal
 subspace collapses toward rank 1, and MUSIC's signal/noise eigenvalue split disappears. In
 the data, the sample gap λ₂/λ₃ falls from 17.35× to 1.11× across the sweep. ML never splits
@@ -46,7 +52,11 @@ R̂ into subspaces, so it is barely affected.
 
 ## Status
 
-**Sprint 1: bounds and asymptotic theory.** The deterministic and stochastic Cramér–Rao bounds are in
+**Sprint 2: more estimators, in progress.** Root-MUSIC is in
+[`src/doabench/estimators/root_music.py`](src/doabench/estimators/root_music.py). Bartlett,
+MVDR, ESPRIT and model-order selection are next.
+
+**Sprint 1: bounds and asymptotic theory, done.** The deterministic and stochastic Cramér–Rao bounds are in
 [`src/doabench/bounds.py`](src/doabench/bounds.py), tested against a numerical Fisher
 information matrix over all unknowns. The analytic MUSIC variance is in
 [`src/doabench/asymptotics.py`](src/doabench/asymptotics.py), tested by differentiating the
@@ -86,7 +96,7 @@ ml_grid(r, ds.array(), 2, uniform_grid(-90, 90, 1))  # -> [-19.8, 19.6]
 | path | contents |
 |---|---|
 | `src/doabench/arrays.py` | sensor geometry from coordinates; steering vectors |
-| `src/doabench/estimators/` | MUSIC; deterministic ML (explicit loop and vectorised) |
+| `src/doabench/estimators/` | MUSIC; Root-MUSIC; deterministic ML (explicit loop and vectorised) |
 | `src/doabench/bounds.py` | deterministic and stochastic Cramér–Rao bounds |
 | `src/doabench/asymptotics.py` | large-sample error covariance of MUSIC |
 | `src/doabench/io.py` | dataset loader, safe against MATLAB's integer compaction |
@@ -109,8 +119,8 @@ ml_grid(r, ds.array(), 2, uniform_grid(-90, 90, 1))  # -> [-19.8, 19.6]
 | sprint | theme |
 |---|---|
 | S0 | foundation: Python port, reproduction tests, CI |
-| S1 | Cramér–Rao bound and the analytic MUSIC variance ← *current* |
-| S2 | Bartlett, MVDR, Root-MUSIC, ESPRIT; model-order selection |
+| S1 | Cramér–Rao bound and the analytic MUSIC variance |
+| S2 | Bartlett, MVDR, Root-MUSIC, ESPRIT; model-order selection ← *current* |
 | S3 | coherent-source repair: forward–backward averaging, spatial smoothing, stochastic ML |
 | S4 | wideband processing and simulated reverberation |
 | S5 | real multichannel recordings (LOCATA) |

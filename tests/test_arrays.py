@@ -40,6 +40,17 @@ def test_scalar_angle_gives_single_column():
     assert SensorArray.ula(4).steering(12.5).shape == (4, 1)
 
 
+def test_ula_spacing():
+    assert SensorArray.ula(5, 0.25).ula_spacing() == pytest.approx(0.25)
+    nested = np.zeros((4, 3))
+    nested[:, 0] = [0, 0.5, 1.0, 2.0]
+    along_y = np.zeros((4, 3))
+    along_y[:, 1] = 0.5 * np.arange(4)
+    for positions in (nested, along_y, np.zeros((4, 3)), np.zeros((1, 3))):
+        with pytest.raises(ValueError, match="uniform linear"):
+            SensorArray(positions).ula_spacing()
+
+
 def test_positions_are_validated_and_immutable():
     with pytest.raises(ValueError, match="shape"):
         SensorArray(np.zeros((4, 2)))

@@ -2,6 +2,7 @@
 
 from doabench.estimators.ml import ml_cost, ml_grid, ml_loop
 from doabench.estimators.music import MusicResult, local_maxima, music, music_spectrum
+from doabench.estimators.root_music import root_music
 
 __all__ = [
     "MusicResult",
@@ -11,4 +12,5 @@ __all__ = [
     "ml_loop",
     "music",
     "music_spectrum",
+    "root_music",
 ]

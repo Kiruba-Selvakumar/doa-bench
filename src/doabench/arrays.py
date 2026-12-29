@@ -38,6 +38,17 @@ class SensorArray:
     def n_sensors(self) -> int:
         return self.positions.shape[0]
 
+    def ula_spacing(self) -> float:
+        """Element spacing in wavelengths; ValueError unless this is a ULA along the x axis."""
+        steps = np.diff(self.positions, axis=0)
+        if (
+            len(steps) == 0
+            or np.isclose(steps[0, 0], 0)
+            or not np.allclose(steps, [steps[0, 0], 0, 0])
+        ):
+            raise ValueError("not a uniform linear array along the x axis")
+        return float(np.mean(steps[:, 0]))
+
     def steering(self, theta_deg: ArrayLike) -> NDArray[np.complex128]:
         """Steering matrix for broadside angles in degrees, shape (N, G)."""
         theta = np.deg2rad(np.atleast_1d(np.asarray(theta_deg, dtype=np.float64)))

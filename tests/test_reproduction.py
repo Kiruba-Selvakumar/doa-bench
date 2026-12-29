@@ -12,7 +12,7 @@ import pytest
 
 from doabench.asymptotics import music_covariance
 from doabench.bounds import crb_stochastic, pooled_rmse
-from doabench.estimators import ml_grid, ml_loop, music
+from doabench.estimators import ml_grid, ml_loop, music, root_music
 from doabench.metrics import failure_count, rmse, success_rate
 
 # rho: (RMSE MUSIC, RMSE ML, success MUSIC %, success ML %, MUSIC no-peak trials)
@@ -98,6 +98,20 @@ def test_music_variance_predicts_rmse_until_the_threshold(correlated_sweep, corr
             assert rmse(est, ds.theta_true) == pytest.approx(theory, rel=0.15)
         else:  # threshold region: a few unresolved trials dominate the RMSE
             assert rmse(est, ds.theta_true) > 2 * theory
+
+
+def test_root_music_matches_grid_music_and_always_answers(correlated_sweep, correlated):
+    ds = correlated
+    for c, rho in enumerate(ds.rho):
+        grid = correlated_sweep[round(float(rho), 2)][0]
+        rs = [ds.covariance(t, c) for t in range(ds.n_trials)]
+        root = np.array([root_music(r, ds.array(), ds.n_sources) for r in rs])
+        assert failure_count(root) == 0
+        if rho <= 0.95:
+            assert rmse(root, ds.theta_true) == pytest.approx(rmse(grid, ds.theta_true), rel=0.02)
+        else:
+            assert f"{rmse(root, ds.theta_true):.3f}" == "3.994"
+            assert f"{100 * success_rate(root, ds.theta_true):.1f}" == "99.0"
 
 
 def test_uncorrelated_baseline(uncorrelated, music_grid, ml_grid_1deg):
