@@ -15,6 +15,7 @@ import numpy as np
 from numpy.typing import NDArray
 
 from doabench.arrays import SensorArray
+from doabench.estimators._ula import phases_to_doas, unambiguous_spacing
 
 
 def root_music(
@@ -26,11 +27,7 @@ def root_music(
     only when d < λ/2): it is not a direction, and the next root in line would be spurious.
     """
     n = array.n_sensors
-    if not 0 < n_sources < n:
-        raise ValueError(f"need 0 < M < N sources, got M={n_sources}, N={n}")
-    spacing = array.ula_spacing()
-    if abs(spacing) > 0.5 + 1e-9:
-        raise ValueError(f"spacing {spacing:g} exceeds half a wavelength: DOAs are ambiguous")
+    spacing = unambiguous_spacing(array, n_sources)
 
     _, vecs = np.linalg.eigh(covariance)  # eigenvalues ascending
     noise = vecs[:, : n - n_sources]
@@ -49,8 +46,6 @@ def root_music(
             roots = np.delete(roots, np.argmin(np.abs(roots - 1 / np.conj(z))))
         omega.append(np.angle(z))
 
-    sin_theta = np.array(omega) / (2 * np.pi * spacing)
-    # The tolerance keeps sources at endfire when d = λ/2.
-    if sin_theta.size < n_sources or np.any(np.abs(sin_theta) > 1 + 1e-9):
+    if len(omega) < n_sources:
         return np.full(n_sources, np.nan)
-    return np.sort(np.rad2deg(np.arcsin(np.clip(sin_theta, -1, 1))))
+    return phases_to_doas(np.array(omega), spacing)
